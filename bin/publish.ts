@@ -1,5 +1,5 @@
 import { format, tryParse } from "jsr:@std/semver@1";
-import { resolve, join } from "jsr:@frostyeti/path@0.0.0-alpha.0";
+import { join, resolve } from "jsr:@frostyeti/path@0.0.0-alpha.0";
 import { existsSync } from "jsr:@frostyeti/fs@0.0.0-alpha.0";
 
 const args = Deno.args;
@@ -100,20 +100,22 @@ versions[mod] = format(version!);
 Deno.writeTextFileSync(path, JSON.stringify(versions, null, 4));
 
 if (tag) {
-    let cmd = new Deno.Command("git", {
-        args: ["commit", "-a", "-m", "update module version for " + mod],
-        cwd: dir,
-        stdout: "inherit",
-        stderr: "inherit",
-    });
+    if (bump) {
+        const cmd = new Deno.Command("git", {
+            args: ["commit", "-a", "-m", "update module version for " + mod],
+            cwd: dir,
+            stdout: "inherit",
+            stderr: "inherit",
+        });
 
-    const result = await cmd.output();
-    if (result.code !== 0) {
-        console.error(`Failed to tag version for ${mod}`);
-        Deno.exit(result.code);
+        const result = await cmd.output();
+        if (result.code !== 0) {
+            console.error(`Failed to tag version for ${mod}`);
+            Deno.exit(result.code);
+        }
     }
 
-    cmd = new Deno.Command("git", {
+    let cmd = new Deno.Command("git", {
         args: [
             "tag",
             "-a",

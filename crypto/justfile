@@ -4,22 +4,24 @@ bash := if os_family() == 'windows' {
     '/usr/bin/env bash'
 }
 
+module := 'crypto'
+
 test:
     #!{{bash}}
     go test ./...
 
 bump:
     #!{{bash}}
-    deno run -A ../bin/publish.ts cmdargs --bump --patch
+    deno run -A ../bin/publish.ts {{module}} --bump --patch
 
 bump-minor:
     #!{{bash}}
-    deno run -A ../bin/publish.ts cmdargs --bump --minor
+    deno run -A ../bin/publish.ts {{module}} --bump --minor
 bump-major:
     #!{{bash}}
-    deno run -A ../bin/publish.ts cmdargs --bump --major
+    deno run -A ../bin/publish.ts {{module}} --bump --major
 
 tag version:
     #!{{bash}}
-    deno run -A ../bin/publish.ts cmdargs --tag
+    deno run -A ../bin/publish.ts {{module}} --tag
     
