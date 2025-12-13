@@ -60,14 +60,13 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 	// 3.  key size (short)
 	// 4.  kdf hash algorithm (short)
 	// 5.  hmac hash type (short)
-	// 6.  meta data size (int)
-	// 7.  iterations (int)
-	// 8. salt (byte[])
-	// 9. iv (byte[])
-	// 10. tag salt (byte[])
-	// 11. meta data (byte[])
-	// 12. tag (byte[])
-	// 13. encrypted data (byte[])
+	// 6.  iterations (int)
+	// 7.  meta data size (int)
+	// 8.  salt (byte[])
+	// 9.  iv (byte[])
+	// 10. meta data (byte[])
+	// 11. tag (byte[])
+	// 12. encrypted data (byte[])
 
 	if a.Version != 1 {
 		return nil, fmt.Errorf("unsupported version: %d", a.Version)
@@ -107,6 +106,12 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 		return nil, err
 	}
 
+	// 6. iterations
+	err = binary.Write(buf, binary.LittleEndian, a.Iterations)
+	if err != nil {
+		return nil, err
+	}
+
 	// 7. metadata size
 	metadataSize := int32(len(metadata))
 	err = binary.Write(buf, binary.LittleEndian, metadataSize)
@@ -114,23 +119,17 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 		return nil, err
 	}
 
-	// 8. iterations
-	err = binary.Write(buf, binary.LittleEndian, a.Iterations)
+	// 8. salt
+	salt, err := crypto.RandBytes(int(saltSize))
+	if err != nil {
+		return nil, err
+	}
+	err = binary.Write(buf, binary.LittleEndian, salt)
 	if err != nil {
 		return nil, err
 	}
 
-	// 9. salt
-	symetricSalt, err := crypto.RandBytes(int(saltSize))
-	if err != nil {
-		return nil, err
-	}
-	err = binary.Write(buf, binary.LittleEndian, symetricSalt)
-	if err != nil {
-		return nil, err
-	}
-
-	// 10. iv
+	// 9. iv
 	iv, err := crypto.RandBytes(16)
 	if err != nil {
 		return nil, err
@@ -141,23 +140,12 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 		return nil, err
 	}
 
-	tagSalt, err := crypto.RandBytes(int(a.KdfSaltSize))
-	if err != nil {
-		return nil, err
-	}
-
-	// 11. tag salt
-	err = binary.Write(buf, binary.LittleEndian, tagSalt)
-	if err != nil {
-		return nil, err
-	}
-
-	// 12. meta data
+	// 10. meta data
 	if metadataSize > 0 {
 		buf.Write(metadata)
 	}
 
-	cdr, err := pbkdf2.Key(a.KdfHash.HashNew(), string(key), symetricSalt, int(a.Iterations), a.KeySize)
+	cdr, err := pbkdf2.Key(a.KdfHash.HashNew(), string(key), salt, int(a.Iterations), a.KeySize)
 	if err != nil {
 		return nil, err
 	}
@@ -167,11 +155,7 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 	ctr := cipher.NewCBCEncrypter(c, iv)
 	ctr.CryptBlocks(ciphertext, paddedData)
 
-	hdr, err := pbkdf2.Key(a.KdfHash.HashNew(), string(key), tagSalt, int(a.Iterations), a.KeySize)
-	if err != nil {
-		return nil, err
-	}
-	h := a.HmacHash.NewHmac(hdr)
+	h := a.HmacHash.NewHmac(cdr)
 	h.Write(ciphertext)
 	hash := h.Sum(nil)
 
@@ -179,7 +163,6 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 	hashLen := len(hash)
 	ciphertextLen := len(ciphertext)
 
-	println("bufLen:", bufLen, "hashLen:", hashLen, "ciphertextLen:", ciphertextLen)
 	result := make([]byte, bufLen+hashLen+ciphertextLen)
 	// 1 - 12
 	copy(result, buf.Bytes())
@@ -232,14 +215,13 @@ func (a *AesCBC) DecryptWithMetadata(key []byte, encryptedData []byte) (data []b
 	// 3.  key size (short) 2
 	// 4.  key pdk2 hash algorithm (short) 2
 	// 5.  hmac hash type (short) 2
-	// 6.  meta data size (int) 4
-	// 7. iterations (int) 4
-	// 8. salt (byte[])
-	// 9. iv (byte[])
-	// 10. hmac salt (byte[])
-	// 11. meta data (byte[])
-	// 12. tag (byte[])
-	// 13. encrypted data (byte[])
+	// 6.  iterations (int) 4
+	// 7.  meta data size (int) 4
+	// 8.  salt (byte[])
+	// 9.  iv (byte[])
+	// 10. meta data (byte[])
+	// 11. tag (byte[])
+	// 12. encrypted data (byte[])
 
 	keySize := a.KeySize
 
@@ -282,6 +264,14 @@ func (a *AesCBC) DecryptWithMetadata(key []byte, encryptedData []byte) (data []b
 	if err != nil {
 		return nil, nil, err
 	}
+
+	// 6. iterations (int)
+	var iterations int32
+	err = binary.Read(reader, binary.LittleEndian, &iterations)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	// 7. metadata size (int)
 	var metadataSize int32
 	err = binary.Read(reader, binary.LittleEndian, &metadataSize)
@@ -289,45 +279,34 @@ func (a *AesCBC) DecryptWithMetadata(key []byte, encryptedData []byte) (data []b
 		return nil, nil, err
 	}
 
-	// 8. iterations (int)
-	var iterations int32
-	err = binary.Read(reader, binary.LittleEndian, &iterations)
-	if err != nil {
-		return nil, nil, err
-	}
-
 	sliceStart := 18
 
-	// 9. salt
-	symmetricSalt := encryptedData[sliceStart : sliceStart+int(saltSize)]
+	// 8. salt
+	salt := encryptedData[sliceStart : sliceStart+int(saltSize)]
 	sliceStart += int(saltSize)
 
-	// 10. iv
+	// 9. iv
 	iv := encryptedData[sliceStart : sliceStart+16]
 	sliceStart += 16
 
-	// 11. hmac salt
-	hmacSalt := encryptedData[sliceStart : sliceStart+int(saltSize)]
-	sliceStart += int(saltSize)
-
-	// 12. metadata
+	// 10. metadata
 	if metadataSize > 0 {
 		metadata = encryptedData[sliceStart : sliceStart+int(metadataSize)]
 		sliceStart += int(metadataSize)
 	}
 
-	// 13. tag/hmac
+	// 11. tag/hmac
 	hash := encryptedData[sliceStart : sliceStart+a.HmacHash.Size()]
 	sliceStart += len(hash)
 
-	// 14. encrypted data
+	// 12. encrypted data
 	ciphertext := encryptedData[sliceStart:]
 
-	hdr, err := pbkdf2.Key(a.KdfHash.HashNew(), string(key), hmacSalt, int(iterations), keySize)
+	cdr, err := pbkdf2.Key(a.KdfHash.HashNew(), string(key), salt, int(iterations), keySize)
 	if err != nil {
 		return nil, nil, err
 	}
-	h := a.HmacHash.NewHmac(hdr)
+	h := a.HmacHash.NewHmac(cdr)
 	h.Write(ciphertext)
 	expectedHash := h.Sum(nil)
 
@@ -335,10 +314,6 @@ func (a *AesCBC) DecryptWithMetadata(key []byte, encryptedData []byte) (data []b
 		return nil, nil, fmt.Errorf("hash mismatch")
 	}
 
-	cdr, err := pbkdf2.Key(a.KdfHash.HashNew(), string(key), symmetricSalt, int(iterations), keySize)
-	if err != nil {
-		return nil, nil, err
-	}
 	c, _ := aes.NewCipher(cdr)
 	ctr := cipher.NewCBCDecrypter(c, iv)
 	plaintext := make([]byte, len(ciphertext))
