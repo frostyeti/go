@@ -100,7 +100,7 @@ func (a *AesCBC) EncryptWithMetadata(key []byte, data []byte, metadata []byte) (
 		return nil, err
 	}
 
-	// 5. pbkdf2 algo type for hmac/tag key
+	// 5. hmac hash type for hmac/tag key
 	err = binary.Write(buf, binary.LittleEndian, a.HmacHash.Id())
 	if err != nil {
 		return nil, err

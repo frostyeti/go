@@ -106,3 +106,31 @@ func TestOptionsBuilderGenerate(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, []rune(s), 10)
 }
+
+func TestOptionsBuilderGenerateRuns(t *testing.T) {
+	builder := secrets.NewOptionsBuilder().
+		WithLower(true).
+		WithUpper(false).
+		WithDigits(true).
+		WithSymbols("!").
+		WithSize(10).
+		WithRetries(100)
+	opts := builder.Build()
+	runes, err := opts.GenerateRunes()
+	assert.NoError(t, err)
+	assert.Len(t, runes, 10)
+}
+
+func TestOptionsBuilderGenerateBytes(t *testing.T) {
+	builder := secrets.NewOptionsBuilder().
+		WithLower(true).
+		WithUpper(false).
+		WithDigits(true).
+		WithSymbols("!").
+		WithSize(10).
+		WithRetries(100)
+	opts := builder.Build()
+	b, err := opts.GenerateBytes()
+	assert.NoError(t, err)
+	assert.Len(t, b, 10)
+}

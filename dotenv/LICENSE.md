@@ -1,6 +1,6 @@
 # MIT License
 
-Copyright (c) 2018-2025 Hyprxdev Hyprx Labs
+Copyright (c) 2018-2025 Frostyeti & Grimfrost Mage
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
