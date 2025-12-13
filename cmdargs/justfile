@@ -1,0 +1,25 @@
+bash := if os_family() == 'windows' {
+    'C:\\PROGRA~1\Git\\usr\\bin\\bash.exe'
+} else {
+    '/usr/bin/env bash'
+}
+
+test:
+    #!{{bash}}
+    go test ./...
+
+bump:
+    #!{{bash}}
+    deno run -A ../bin/publish.ts cmdargs --bump --patch
+
+bump-minor:
+    #!{{bash}}
+    deno run -A ../bin/publish.ts cmdargs --bump --minor
+bump-major:
+    #!{{bash}}
+    deno run -A ../bin/publish.ts cmdargs --bump --major
+
+tag version:
+    #!{{bash}}
+    deno run -A ../bin/publish.ts cmdargs --tag
+    

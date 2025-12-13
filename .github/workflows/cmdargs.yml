@@ -1,0 +1,48 @@
+name: cmdargs
+
+on: 
+  push:
+    paths: 
+      - 'cmdargs/**'
+      - '.github/workflows/cmdargs.yml'
+    tags:
+      - 'cmdargs/v*'
+    branches:
+      - '**'
+  pull_request:
+    paths: 
+      - 'cmdargs/**'
+      - '.github/workflows/cmdargs.yml'
+
+  schedule:
+    - cron: '17 0 * * 0' # Every Sunday at 12:17 am
+
+env:
+  GOVERSION: '^1.18.1'
+
+jobs:
+  build: 
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: ./cmdargs
+    steps:
+      - name: 🟣 Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GOVERSION }}
+
+      - name: 🧳 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🔃 Restore 
+        run: go mod tidy
+
+      - name: 🏭 Build
+        run: go build -v ./...
+
+      - name: 🧪 Test
+        run: go test -v ./...
