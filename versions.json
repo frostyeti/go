@@ -1,3 +1,5 @@
 {
-    "cmdargs": "0.0.0"
+    "cmdargs": "0.0.0",
+    "crypto": "0.0.0",
+    "secrets": "0.0.0"
 }
