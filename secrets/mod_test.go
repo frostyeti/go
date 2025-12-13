@@ -84,13 +84,13 @@ func TestOptionsBuilder(t *testing.T) {
 		WithUpper(false).
 		WithDigits(true).
 		WithSymbols("!").
-		WithRetries(10)
+		WithRetries(100)
 	opts := builder.Build()
 	assert.True(t, opts.Lower)
 	assert.False(t, opts.Upper)
 	assert.True(t, opts.Digits)
 	assert.NotNil(t, opts.Symbols)
-	assert.Equal(t, 10, opts.Retries)
+	assert.Equal(t, 100, opts.Retries)
 }
 
 func TestOptionsBuilderGenerate(t *testing.T) {
@@ -100,7 +100,7 @@ func TestOptionsBuilderGenerate(t *testing.T) {
 		WithDigits(true).
 		WithSymbols("!").
 		WithSize(10).
-		WithRetries(10)
+		WithRetries(100)
 	opts := builder.Build()
 	s, err := opts.Generate()
 	assert.NoError(t, err)
