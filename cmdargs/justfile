@@ -21,7 +21,7 @@ bump-major:
     #!{{bash}}
     deno run -A ../bin/publish.ts {{module}} --bump --major
 
-tag version:
+tag:
     #!{{bash}}
     deno run -A ../bin/publish.ts {{module}} --tag
     
